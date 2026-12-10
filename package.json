@@ -1,0 +1,13 @@
+{
+  "name": "vidbolt-stream",
+  "version": "1.0.0",
+  "description": "VidBolt Stream — TMDB-powered movie streaming web app with secure server-side TMDB API proxy.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}
