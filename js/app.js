@@ -64,16 +64,8 @@
   const watchlistBtnIcon = document.getElementById('watchlist-btn-icon');
   const watchlistBtnText = document.getElementById('watchlist-btn-text');
 
-  const tmdbSettingsBtn = document.getElementById('tmdb-settings-btn');
-  const footerTmdbBtn = document.getElementById('footer-tmdb-btn');
   const apiStatusDot = document.getElementById('api-status-dot');
   const apiStatusLabel = document.getElementById('api-status-label');
-  const tmdbModal = document.getElementById('tmdb-modal');
-  const modalBackdrop = document.getElementById('modal-backdrop');
-  const modalClose = document.getElementById('modal-close');
-  const tmdbKeyForm = document.getElementById('tmdb-key-form');
-  const tmdbApiKeyInput = document.getElementById('tmdb-api-key-input');
-  const tmdbKeyClear = document.getElementById('tmdb-key-clear');
   const toastEl = document.getElementById('toast');
 
   // Utilities
@@ -822,55 +814,11 @@
     renderCatalog();
   });
 
-  // TMDB API Key Modal
+  // Server TMDB Environment Status
   function updateApiStatusUI() {
-    const live = hasLiveTmdb();
-    apiStatusDot.classList.toggle('live', live);
-    if (serverTmdbEnabled) {
-      apiStatusLabel.textContent = 'TMDB Live (Env)';
-    } else if (getApiKey()) {
-      apiStatusLabel.textContent = 'TMDB Live';
-    } else {
-      apiStatusLabel.textContent = 'Catalog Mode';
-    }
+    apiStatusDot.classList.toggle('live', serverTmdbEnabled);
+    apiStatusLabel.textContent = serverTmdbEnabled ? 'TMDB Live (Env)' : 'Catalog Mode';
   }
-
-  function openModal() {
-    tmdbApiKeyInput.value = getApiKey();
-    tmdbModal.classList.remove('hidden');
-  }
-
-  function closeModal() {
-    tmdbModal.classList.add('hidden');
-  }
-
-  tmdbSettingsBtn.addEventListener('click', openModal);
-  footerTmdbBtn.addEventListener('click', openModal);
-  modalBackdrop.addEventListener('click', closeModal);
-  modalClose.addEventListener('click', closeModal);
-
-  tmdbKeyForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const key = tmdbApiKeyInput.value.trim();
-    if (key) {
-      localStorage.setItem(STORAGE_KEYS.API_KEY, key);
-      await loadTmdbGenresIfConfigured();
-      showToast('TMDB Live Search enabled!');
-    } else {
-      localStorage.removeItem(STORAGE_KEYS.API_KEY);
-      showToast('Switched to Built-in Catalog Mode');
-    }
-    updateApiStatusUI();
-    closeModal();
-  });
-
-  tmdbKeyClear.addEventListener('click', () => {
-    localStorage.removeItem(STORAGE_KEYS.API_KEY);
-    tmdbApiKeyInput.value = '';
-    updateApiStatusUI();
-    closeModal();
-    showToast('Switched to Built-in Catalog Mode');
-  });
 
   // Keyboard Shortcuts
   document.addEventListener('keydown', (e) => {
@@ -892,8 +840,6 @@
       toggleTheater();
     } else if (e.key.toLowerCase() === 'l') {
       toggleLights();
-    } else if (e.key === 'Escape' && !tmdbModal.classList.contains('hidden')) {
-      closeModal();
     }
   });
 

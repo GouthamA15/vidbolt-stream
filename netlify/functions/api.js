@@ -14,10 +14,20 @@ async function proxyTmdb(tmdbPath, apiKey) {
   if (!apiKey) {
     return jsonResponse(503, { error: 'TMDB_API_KEY is not configured in Netlify environment variables.' });
   }
+
+  // Support both TMDB v3 API Key (32-char hex) and v4 Read Access Token (JWT)
+  const isBearerToken = apiKey.length > 45 || apiKey.startsWith('eyJ');
   const separator = tmdbPath.includes('?') ? '&' : '?';
-  const url = `https://api.themoviedb.org/3${tmdbPath}${separator}api_key=${encodeURIComponent(apiKey)}`;
+  const url = isBearerToken
+    ? `https://api.themoviedb.org/3${tmdbPath}`
+    : `https://api.themoviedb.org/3${tmdbPath}${separator}api_key=${encodeURIComponent(apiKey)}`;
+
+  const headers = isBearerToken
+    ? { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' }
+    : { Accept: 'application/json' };
+
   try {
-    const upstream = await fetch(url);
+    const upstream = await fetch(url, { headers });
     const text = await upstream.text();
     return {
       statusCode: upstream.status,
@@ -38,7 +48,11 @@ exports.handler = async (event) => {
   }
 
   const apiKey = (process.env.TMDB_API_KEY || '').trim();
-  const route = (event.path || '')
+  const rawPath = event.rawUrl
+    ? new URL(event.rawUrl).pathname
+    : (event.path || '');
+
+  const route = rawPath
     .replace(/^\/\.netlify\/functions\/api/, '')
     .replace(/^\/api/, '') || '/';
 

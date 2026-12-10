@@ -53,10 +53,16 @@ async function proxyTmdb(res, tmdbPath) {
   if (!TMDB_API_KEY) {
     return sendJson(res, 503, { error: 'TMDB_API_KEY is not configured on the server.' });
   }
+  const isBearerToken = TMDB_API_KEY.length > 45 || TMDB_API_KEY.startsWith('eyJ');
   const separator = tmdbPath.includes('?') ? '&' : '?';
-  const url = `https://api.themoviedb.org/3${tmdbPath}${separator}api_key=${encodeURIComponent(TMDB_API_KEY)}`;
+  const url = isBearerToken
+    ? `https://api.themoviedb.org/3${tmdbPath}`
+    : `https://api.themoviedb.org/3${tmdbPath}${separator}api_key=${encodeURIComponent(TMDB_API_KEY)}`;
+  const headers = isBearerToken
+    ? { Authorization: `Bearer ${TMDB_API_KEY}`, Accept: 'application/json' }
+    : { Accept: 'application/json' };
   try {
-    const upstream = await fetch(url);
+    const upstream = await fetch(url, { headers });
     const text = await upstream.text();
     res.writeHead(upstream.status, {
       'Content-Type': 'application/json; charset=utf-8',

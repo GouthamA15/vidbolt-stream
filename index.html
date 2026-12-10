@@ -67,10 +67,10 @@
       </div>
 
       <div class="header-actions">
-        <button type="button" id="tmdb-settings-btn" class="btn-icon-label" title="Configure TMDB API Key">
+        <div class="btn-icon-label" title="Server TMDB Environment Status" style="cursor:default;">
           <span class="status-dot" id="api-status-dot"></span>
-          <span id="api-status-label">Catalog Mode</span>
-        </button>
+          <span id="api-status-label">Connecting...</span>
+        </div>
       </div>
     </div>
   </header>
@@ -301,9 +301,8 @@
         <div class="footer-col">
           <h3>TMDB Integration</h3>
           <p class="footer-note">
-            Direct TMDB ID playback works out of the box. Add a free TMDB API key in settings to unlock live title search across all TMDB movies.
+            Powered by server-side TMDB environment configuration and direct TMDB ID playback via VidBolt.
           </p>
-          <button type="button" id="footer-tmdb-btn" class="btn-secondary btn-sm">Configure TMDB API</button>
         </div>
       </div>
 
@@ -315,38 +314,6 @@
       </div>
     </div>
   </footer>
-
-  <!-- TMDB API Key Modal -->
-  <div id="tmdb-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="modal-backdrop" id="modal-backdrop"></div>
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 id="modal-title">TMDB API Configuration</h3>
-        <button type="button" id="modal-close" class="modal-close" aria-label="Close modal">&times;</button>
-      </div>
-      <div class="modal-body">
-        <p>
-          <strong>Direct TMDB ID search already works with zero setup!</strong> Enter any TMDB ID (e.g. <code>1007757</code>) in the search bar to play immediately.
-        </p>
-        <p>
-          To enable <strong>live title search across all of TMDB</strong> (with posters, ratings, and synopses), paste your free TMDB v3 API Key below (stored locally in your browser):
-        </p>
-        <form id="tmdb-key-form" class="modal-form">
-          <label for="tmdb-api-key-input">TMDB v3 API Key</label>
-          <input
-            type="text"
-            id="tmdb-api-key-input"
-            placeholder="e.g. a1b2c3d4e5f6..."
-            autocomplete="off"
-          />
-          <div class="modal-actions">
-            <button type="button" id="tmdb-key-clear" class="btn-ghost">Use Built-in Catalog</button>
-            <button type="submit" class="btn-primary">Save API Key</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
 
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
