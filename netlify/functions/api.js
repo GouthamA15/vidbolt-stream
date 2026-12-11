@@ -70,6 +70,18 @@ exports.handler = async (event) => {
     return proxyTmdb('/genre/movie/list', apiKey);
   }
 
+  if (route === '/tmdb/trending') {
+    const page = Number((event.queryStringParameters && event.queryStringParameters.page) || 1) || 1;
+    return proxyTmdb(`/trending/movie/week?page=${page}`, apiKey);
+  }
+
+  if (route === '/tmdb/discover') {
+    const genreId = ((event.queryStringParameters && event.queryStringParameters.genre) || '').replace(/[^0-9]/g, '');
+    const page = Number((event.queryStringParameters && event.queryStringParameters.page) || 1) || 1;
+    const genreParam = genreId ? `&with_genres=${genreId}` : '';
+    return proxyTmdb(`/discover/movie?sort_by=popularity.desc&include_adult=false&page=${page}${genreParam}`, apiKey);
+  }
+
   if (route.startsWith('/tmdb/movie/')) {
     const id = route.slice('/tmdb/movie/'.length).replace(/[^0-9]/g, '');
     if (!id) return jsonResponse(400, { error: 'Invalid TMDB movie ID.' });

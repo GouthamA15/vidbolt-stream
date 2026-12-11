@@ -1003,6 +1003,72 @@ body.theater-mode .player-viewport {
   justify-content: space-between;
 }
 
+.card-remove-btn {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  z-index: 4;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(9, 11, 16, 0.88);
+  color: #f5f7fa;
+  font-size: 1rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--transition), background var(--transition), transform var(--transition);
+}
+
+.movie-card:hover .card-remove-btn,
+.card-remove-btn:focus-visible {
+  opacity: 1;
+}
+
+.card-remove-btn:hover {
+  background: #ff3d5a;
+  border-color: #ff3d5a;
+  transform: scale(1.08);
+}
+
+.empty-state {
+  background: var(--bg-secondary);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 24px 20px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+}
+
+.empty-state p {
+  margin: 0;
+}
+
+.skeleton-card {
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, #151a28 25%, #1e2538 50%, #151a28 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s infinite linear;
+  border: 1px solid var(--border-subtle);
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media (hover: none) {
+  .card-remove-btn {
+    opacity: 1;
+  }
+}
+
 /* Footer */
 .site-footer {
   margin-top: 32px;

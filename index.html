@@ -86,8 +86,8 @@
               <span class="live-indicator">
                 <span class="pulse-dot"></span> STREAMING
               </span>
-              <h1 id="player-title" class="player-title">Featured Stream</h1>
-              <span id="player-tmdb-badge" class="tmdb-badge">TMDB #1007757</span>
+              <h1 id="player-title" class="player-title">Loading movie...</h1>
+              <span id="player-tmdb-badge" class="tmdb-badge">TMDB</span>
             </div>
 
             <div class="player-controls-bar">
@@ -136,11 +136,11 @@
           <div class="player-viewport ratio-16-9" id="player-viewport">
             <div id="player-loading" class="player-loading">
               <div class="spinner"></div>
-              <p>Connecting to VidBolt Stream (<span id="loading-tmdb-id">1007757</span>)...</p>
+              <p>Connecting to VidBolt Stream (<span id="loading-tmdb-id">...</span>)...</p>
             </div>
             <iframe
               id="vidbolt-player"
-              src="https://vidbolt.st/movie/1007757"
+              src="about:blank"
               width="100%"
               height="100%"
               frameborder="0"
@@ -154,13 +154,13 @@
           <div class="player-meta-bar">
             <div class="player-meta-info">
               <div class="meta-chips" id="player-meta-chips">
-                <span class="meta-chip" id="meta-year">2024</span>
-                <span class="meta-chip" id="meta-rating">★ 7.8</span>
-                <span class="meta-chip" id="meta-runtime">118 min</span>
-                <span class="meta-chip" id="meta-genres">Action • Thriller</span>
+                <span class="meta-chip" id="meta-year">—</span>
+                <span class="meta-chip" id="meta-rating">★ —</span>
+                <span class="meta-chip" id="meta-runtime">—</span>
+                <span class="meta-chip" id="meta-genres">—</span>
               </div>
               <p id="player-overview" class="player-overview">
-                Streaming directly from VidBolt via TMDB ID 1007757. Use the search bar above to find movies by title or jump straight to any TMDB ID.
+                Loading movie details from TMDB...
               </p>
             </div>
             <div class="player-meta-actions">
@@ -168,7 +168,7 @@
                 <span id="watchlist-btn-icon">+</span>
                 <span id="watchlist-btn-text">Add to My List</span>
               </button>
-              <a id="btn-tmdb-link" href="https://www.themoviedb.org/movie/1007757" target="_blank" rel="noopener noreferrer" class="btn-ghost">
+              <a id="btn-tmdb-link" href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer" class="btn-ghost">
                 View on TMDB ↗
               </a>
             </div>
@@ -221,34 +221,39 @@
     </section>
 
     <!-- Watchlist Section -->
-    <section id="watchlist-section" class="catalog-section hidden">
+    <section id="watchlist-section" class="catalog-section">
       <div class="container">
         <div class="section-header">
           <div>
-            <h2>My Watchlist</h2>
+            <h2>My List</h2>
             <p class="section-subtitle">Saved movies ready to stream</p>
           </div>
+          <button type="button" id="clear-watchlist-btn" class="btn-text hidden">Clear My List</button>
+        </div>
+        <div id="watchlist-empty" class="empty-state">
+          <p>Your list is empty. Click <strong>+ Add to My List</strong> on the player to save movies here.</p>
         </div>
         <div id="watchlist-grid" class="movie-grid compact-grid"></div>
       </div>
     </section>
 
-    <!-- Main Movie Catalog & Live Search Grid -->
+    <!-- Main Movie Catalog & Live TMDB Trending Grid -->
     <section id="catalog-section" class="catalog-section">
       <div class="container">
         <div class="section-header">
           <div>
-            <h2 id="catalog-heading">Trending &amp; Popular Movies</h2>
-            <p id="catalog-subtitle" class="section-subtitle">Click any movie to pass its TMDB ID to VidBolt Stream</p>
+            <h2 id="catalog-heading">Trending This Week</h2>
+            <p id="catalog-subtitle" class="section-subtitle">Live from TMDB — click any movie to stream immediately</p>
           </div>
           <div class="genre-filters" id="genre-filters" role="tablist" aria-label="Filter by genre">
-            <button type="button" class="filter-pill active" data-genre="All">All</button>
-            <button type="button" class="filter-pill" data-genre="Action">Action</button>
-            <button type="button" class="filter-pill" data-genre="Sci-Fi">Sci-Fi</button>
-            <button type="button" class="filter-pill" data-genre="Thriller">Thriller</button>
-            <button type="button" class="filter-pill" data-genre="Drama">Drama</button>
-            <button type="button" class="filter-pill" data-genre="Crime">Crime</button>
-            <button type="button" class="filter-pill" data-genre="Animation">Animation</button>
+            <button type="button" class="filter-pill active" data-genre-id="">Trending</button>
+            <button type="button" class="filter-pill" data-genre-id="28">Action</button>
+            <button type="button" class="filter-pill" data-genre-id="878">Sci-Fi</button>
+            <button type="button" class="filter-pill" data-genre-id="53">Thriller</button>
+            <button type="button" class="filter-pill" data-genre-id="18">Drama</button>
+            <button type="button" class="filter-pill" data-genre-id="80">Crime</button>
+            <button type="button" class="filter-pill" data-genre-id="16">Animation</button>
+            <button type="button" class="filter-pill" data-genre-id="35">Comedy</button>
           </div>
         </div>
 
@@ -319,7 +324,6 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="js/catalog.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

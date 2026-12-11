@@ -123,6 +123,18 @@ const server = http.createServer(async (req, res) => {
     return proxyTmdb(res, '/genre/movie/list');
   }
 
+  if (req.method === 'GET' && pathname === '/api/tmdb/trending') {
+    const page = Number(reqUrl.searchParams.get('page') || 1) || 1;
+    return proxyTmdb(res, `/trending/movie/week?page=${page}`);
+  }
+
+  if (req.method === 'GET' && pathname === '/api/tmdb/discover') {
+    const genreId = (reqUrl.searchParams.get('genre') || '').replace(/[^0-9]/g, '');
+    const page = Number(reqUrl.searchParams.get('page') || 1) || 1;
+    const genreParam = genreId ? `&with_genres=${genreId}` : '';
+    return proxyTmdb(res, `/discover/movie?sort_by=popularity.desc&include_adult=false&page=${page}${genreParam}`);
+  }
+
   if (req.method === 'GET' && pathname.startsWith('/api/tmdb/movie/')) {
     const id = pathname.slice('/api/tmdb/movie/'.length).replace(/[^0-9]/g, '');
     if (!id) return sendJson(res, 400, { error: 'Invalid TMDB movie ID.' });

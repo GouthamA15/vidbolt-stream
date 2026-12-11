@@ -1,7 +1,5 @@
 (() => {
-  const DEFAULT_TMDB_ID = 1007757;
   const STORAGE_KEYS = {
-    API_KEY: 'vidbolt_tmdb_api_key',
     WATCHLIST: 'vidbolt_watchlist',
     HISTORY: 'vidbolt_history'
   };
@@ -14,12 +12,14 @@
 
   // State
   let currentMovie = null;
-  let activeGenre = 'All';
+  let activeGenreId = '';
   let aspectIndex = 0;
   let searchDebounce = null;
   let loadingTimeout = null;
+  let latestSearchToken = 0;
   let tmdbGenreMap = {};
   let serverTmdbEnabled = false;
+  let catalogMovies = [];
 
   // Elements
   const playerIframe = document.getElementById('vidbolt-player');
@@ -46,9 +46,11 @@
   const directIdInput = document.getElementById('direct-id-input');
 
   const movieGrid = document.getElementById('movie-grid');
-  const watchlistSection = document.getElementById('watchlist-section');
+  const catalogHeading = document.getElementById('catalog-heading');
   const watchlistGrid = document.getElementById('watchlist-grid');
+  const watchlistEmpty = document.getElementById('watchlist-empty');
   const watchlistCount = document.getElementById('watchlist-count');
+  const clearWatchlistBtn = document.getElementById('clear-watchlist-btn');
   const historySection = document.getElementById('history-section');
   const historyGrid = document.getElementById('history-grid');
   const clearHistoryBtn = document.getElementById('clear-history-btn');
@@ -87,26 +89,6 @@
     }, 2800);
   }
 
-  function getApiKey() {
-    return (localStorage.getItem(STORAGE_KEYS.API_KEY) || '').trim();
-  }
-
-  function hasLiveTmdb() {
-    return serverTmdbEnabled || Boolean(getApiKey());
-  }
-
-  async function detectServerConfig() {
-    if (window.location.protocol === 'file:') return;
-    try {
-      const res = await fetch('/api/config');
-      if (!res.ok) return;
-      const data = await res.json();
-      serverTmdbEnabled = Boolean(data.tmdbConfigured);
-    } catch {
-      serverTmdbEnabled = false;
-    }
-  }
-
   function readJsonStorage(key, fallback) {
     try {
       const raw = localStorage.getItem(key);
@@ -128,34 +110,68 @@
     const trimmed = String(rawInput || '').trim();
     if (!trimmed) return null;
 
-    // Pure numeric ID or #12345
     const directMatch = trimmed.match(/^#?(\d{1,10})$/);
     if (directMatch) return Number(directMatch[1]);
 
-    // TMDB URL: https://www.themoviedb.org/movie/27205-inception
     const urlMatch = trimmed.match(/themoviedb\.org\/movie\/(\d+)/i);
     if (urlMatch) return Number(urlMatch[1]);
 
-    // VidBolt URL: https://vidbolt.st/movie/27205
     const vbMatch = trimmed.match(/vidbolt\.st\/movie\/(\d+)/i);
     if (vbMatch) return Number(vbMatch[1]);
 
     return null;
   }
 
-  function findInCatalog(id) {
-    return (window.VIDBOLT_CATALOG || []).find((m) => Number(m.id) === Number(id)) || null;
+  function mapTmdbListItem(item) {
+    return {
+      id: item.id,
+      title: item.title || item.original_title || `TMDB #${item.id}`,
+      year: item.release_date ? Number(item.release_date.slice(0, 4)) : '—',
+      rating: item.vote_average ? Number(item.vote_average.toFixed(1)) : '—',
+      runtime: 'Movie',
+      genres: (item.genre_ids || []).map((gid) => tmdbGenreMap[gid]).filter(Boolean).slice(0, 2),
+      poster: item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : '',
+      overview: item.overview || `Streaming via VidBolt using TMDB ID ${item.id}.`
+    };
   }
 
-  // TMDB API Helpers
-  async function fetchTmdbMovieById(id) {
-    const apiKey = getApiKey();
-    if (!serverTmdbEnabled && !apiKey) return null;
+  // Server TMDB API Helpers
+  async function detectServerConfig() {
+    if (window.location.protocol === 'file:') return;
     try {
-      const url = serverTmdbEnabled
-        ? `/api/tmdb/movie/${id}`
-        : `https://api.themoviedb.org/3/movie/${id}?api_key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url);
+      const res = await fetch('/api/config');
+      if (!res.ok) return;
+      const data = await res.json();
+      serverTmdbEnabled = Boolean(data.tmdbConfigured);
+    } catch {
+      serverTmdbEnabled = false;
+    }
+  }
+
+  function updateApiStatusUI() {
+    apiStatusDot.classList.toggle('live', serverTmdbEnabled);
+    apiStatusLabel.textContent = serverTmdbEnabled ? 'TMDB Live' : 'TMDB Offline';
+  }
+
+  async function loadTmdbGenres() {
+    if (!serverTmdbEnabled) return;
+    try {
+      const res = await fetch('/api/tmdb/genres');
+      if (!res.ok) return;
+      const data = await res.json();
+      tmdbGenreMap = {};
+      (data.genres || []).forEach((g) => {
+        tmdbGenreMap[g.id] = g.name;
+      });
+    } catch {
+      // Ignore network errors
+    }
+  }
+
+  async function fetchTmdbMovieById(id) {
+    if (!serverTmdbEnabled) return null;
+    try {
+      const res = await fetch(`/api/tmdb/movie/${id}`);
       if (!res.ok) return null;
       const data = await res.json();
       return {
@@ -173,91 +189,29 @@
     }
   }
 
-  async function searchWikidataMovies(query) {
-    try {
-      const searchUrl = (term) =>
-        `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(term)}&language=en&limit=8&format=json&origin=*`;
-
-      const [resBase, resFilm] = await Promise.all([
-        fetch(searchUrl(query)),
-        fetch(searchUrl(`${query} film`))
-      ]);
-
-      const [dataBase, dataFilm] = await Promise.all([
-        resBase.ok ? resBase.json() : { search: [] },
-        resFilm.ok ? resFilm.json() : { search: [] }
-      ]);
-
-      const qIds = Array.from(
-        new Set([...(dataFilm.search || []), ...(dataBase.search || [])].map((item) => item.id))
-      ).slice(0, 14);
-
-      if (!qIds.length) return [];
-
-      const entRes = await fetch(
-        `https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${encodeURIComponent(qIds.join('|'))}&props=labels|descriptions|claims&languages=en&format=json&origin=*`
-      );
-      if (!entRes.ok) return [];
-      const entData = await entRes.json();
-
-      const results = [];
-      const seenTmdb = new Set();
-
-      Object.values(entData.entities || {}).forEach((ent) => {
-        const tmdbClaim = ent.claims?.P4947?.[0]?.mainsnak?.datavalue?.value;
-        const tmdbId = Number(tmdbClaim);
-        if (!tmdbId || seenTmdb.has(tmdbId)) return;
-        seenTmdb.add(tmdbId);
-
-        const title = ent.labels?.en?.value || `TMDB #${tmdbId}`;
-        const desc = ent.descriptions?.en?.value || '';
-        const dateStr = ent.claims?.P577?.[0]?.mainsnak?.datavalue?.value?.time || '';
-        const yearMatch = dateStr.match(/\+?(\d{4})/);
-        const year = yearMatch ? Number(yearMatch[1]) : '—';
-
-        results.push({
-          id: tmdbId,
-          title,
-          year,
-          rating: 'TMDB',
-          runtime: 'Movie',
-          genres: ['Film'],
-          poster: '',
-          overview: desc ? `${title} (${desc}). Streaming via VidBolt using TMDB ID ${tmdbId}.` : `Streaming via VidBolt using TMDB ID ${tmdbId}.`
-        });
-      });
-
-      return results.slice(0, 8);
-    } catch {
-      return [];
-    }
-  }
-
   async function searchTmdbMovies(query) {
-    const apiKey = getApiKey();
-    if (!serverTmdbEnabled && !apiKey) return null;
+    if (!serverTmdbEnabled) return null;
     try {
-      const url = serverTmdbEnabled
-        ? `/api/tmdb/search?query=${encodeURIComponent(query)}`
-        : `https://api.themoviedb.org/3/search/movie?api_key=${encodeURIComponent(apiKey)}&query=${encodeURIComponent(query)}&include_adult=false`;
-      const res = await fetch(url);
+      const res = await fetch(`/api/tmdb/search?query=${encodeURIComponent(query)}`);
       if (!res.ok) return null;
       const data = await res.json();
-      return (data.results || []).slice(0, 15).map((item) => ({
-        id: item.id,
-        title: item.title || item.original_title || `TMDB #${item.id}`,
-        year: item.release_date ? Number(item.release_date.slice(0, 4)) : '—',
-        rating: item.vote_average ? Number(item.vote_average.toFixed(1)) : '—',
-        runtime: 'Movie',
-        genres: (item.genre_ids || []).map((gid) => tmdbGenreMap[gid]).filter(Boolean).slice(0, 2),
-        poster: item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : '',
-        overview: item.overview || `Streaming via VidBolt using TMDB ID ${item.id}.`
-      }));
+      return (data.results || []).slice(0, 15).map(mapTmdbListItem);
     } catch {
       return null;
     }
   }
 
+  async function fetchCatalogFromTmdb(genreId = '') {
+    if (!serverTmdbEnabled) return [];
+    const endpoint = genreId
+      ? `/api/tmdb/discover?genre=${encodeURIComponent(genreId)}`
+      : '/api/tmdb/trending';
+    const res = await fetch(endpoint);
+    if (!res.ok) throw new Error('Failed to load TMDB catalog');
+    const data = await res.json();
+    return (data.results || []).map(mapTmdbListItem);
+  }
+
   async function searchWikidataMovies(query) {
     try {
       const searchUrl = (term) =>
@@ -315,25 +269,6 @@
       return results.slice(0, 8);
     } catch {
       return [];
-    }
-  }
-
-  async function loadTmdbGenresIfConfigured() {
-    const apiKey = getApiKey();
-    if (!serverTmdbEnabled && !apiKey) return;
-    try {
-      const url = serverTmdbEnabled
-        ? '/api/tmdb/genres'
-        : `https://api.themoviedb.org/3/genre/movie/list?api_key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url);
-      if (!res.ok) return;
-      const data = await res.json();
-      tmdbGenreMap = {};
-      (data.genres || []).forEach((g) => {
-        tmdbGenreMap[g.id] = g.name;
-      });
-    } catch {
-      // Ignore network errors
     }
   }
 
@@ -366,7 +301,7 @@
     highlightPlayingCard(movie.id);
   }
 
-  async function playMovieById(tmdbId, knownMovie = null, { scroll = true } = {}) {
+  async function playMovieById(tmdbId, knownMovie = null, { scroll = true, recordHistory = true } = {}) {
     const cleanId = Number(tmdbId);
     if (!Number.isFinite(cleanId) || cleanId <= 0) {
       showToast('Please enter a valid numeric TMDB ID.');
@@ -374,50 +309,48 @@
     }
 
     showLoading(cleanId);
-    const targetSrc = `https://vidbolt.st/movie/${cleanId}`;
-    playerIframe.src = targetSrc;
+    playerIframe.src = `https://vidbolt.st/movie/${cleanId}`;
     quickTmdbInput.value = String(cleanId);
     directIdInput.value = String(cleanId);
 
-    // Update shareable URL query parameter
     try {
       const url = new URL(window.location.href);
       url.searchParams.set('tmdb', String(cleanId));
       window.history.replaceState({}, '', url.toString());
     } catch {
-      // Ignore if file:// restricts replaceState
+      // Ignore if replaceState is restricted
     }
 
-    const catalogMatch = knownMovie || findInCatalog(cleanId);
+    const catalogMatch = knownMovie || catalogMovies.find((m) => Number(m.id) === cleanId) || null;
     const provisional = catalogMatch || {
       id: cleanId,
       title: `TMDB Movie #${cleanId}`,
       year: '—',
       rating: '—',
       runtime: 'Stream',
-      genres: ['TMDB Direct'],
+      genres: ['Movie'],
       poster: '',
       overview: `Playing TMDB ID ${cleanId} directly from vidbolt.st/movie/${cleanId}.`
     };
 
     updatePlayerMeta(provisional);
-    addToHistory(provisional);
+    if (recordHistory) addToHistory(provisional);
 
     if (scroll) {
       document.getElementById('player-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    // If TMDB API is configured (server env or client key), enrich metadata live
-    if (!catalogMatch && hasLiveTmdb()) {
+    // Enrich with full TMDB movie details (runtime, exact genres, full overview)
+    if (serverTmdbEnabled) {
       const liveMovie = await fetchTmdbMovieById(cleanId);
       if (liveMovie && currentMovie && Number(currentMovie.id) === cleanId) {
         updatePlayerMeta(liveMovie);
-        addToHistory(liveMovie);
+        if (recordHistory) addToHistory(liveMovie);
       }
     }
   }
 
-  // Watchlist & History
+  // Watchlist (My List) & History
   function getWatchlist() {
     return readJsonStorage(STORAGE_KEYS.WATCHLIST, []);
   }
@@ -434,7 +367,10 @@
   }
 
   function toggleWatchlist(movie) {
-    if (!movie) return;
+    if (!movie || !movie.id) {
+      showToast('Load a movie first to add it to My List.');
+      return;
+    }
     let list = getWatchlist();
     if (isInWatchlist(movie.id)) {
       list = list.filter((m) => Number(m.id) !== Number(movie.id));
@@ -448,25 +384,42 @@
     renderWatchlist();
   }
 
+  function removeFromWatchlist(id) {
+    const list = getWatchlist().filter((m) => Number(m.id) !== Number(id));
+    writeJsonStorage(STORAGE_KEYS.WATCHLIST, list);
+    updateWatchlistButtonState();
+    renderWatchlist();
+    showToast('Removed from My List');
+  }
+
   function addToHistory(movie) {
     let history = readJsonStorage(STORAGE_KEYS.HISTORY, []);
     history = history.filter((m) => Number(m.id) !== Number(movie.id));
     history.unshift(movie);
-    history = history.slice(0, 10);
+    history = history.slice(0, 12);
     writeJsonStorage(STORAGE_KEYS.HISTORY, history);
     renderHistory();
+  }
+
+  function removeFromHistory(id) {
+    const history = readJsonStorage(STORAGE_KEYS.HISTORY, []).filter((m) => Number(m.id) !== Number(id));
+    writeJsonStorage(STORAGE_KEYS.HISTORY, history);
+    renderHistory();
+    showToast('Removed from Recently Played');
   }
 
   function renderWatchlist() {
     const list = getWatchlist();
     watchlistCount.textContent = String(list.length);
     if (!list.length) {
-      watchlistSection.classList.add('hidden');
+      watchlistEmpty.classList.remove('hidden');
+      clearWatchlistBtn.classList.add('hidden');
       watchlistGrid.innerHTML = '';
       return;
     }
-    watchlistSection.classList.remove('hidden');
-    renderMovieCards(watchlistGrid, list);
+    watchlistEmpty.classList.add('hidden');
+    clearWatchlistBtn.classList.remove('hidden');
+    renderMovieCards(watchlistGrid, list, { onRemove: removeFromWatchlist, removeLabel: 'Remove from My List' });
   }
 
   function renderHistory() {
@@ -477,11 +430,11 @@
       return;
     }
     historySection.classList.remove('hidden');
-    renderMovieCards(historyGrid, history);
+    renderMovieCards(historyGrid, history, { onRemove: removeFromHistory, removeLabel: 'Remove from history' });
   }
 
   // Rendering Cards
-  function createMovieCard(movie) {
+  function createMovieCard(movie, { onRemove = null, removeLabel = 'Remove' } = {}) {
     const card = document.createElement('article');
     card.className = 'movie-card';
     card.dataset.tmdbId = String(movie.id);
@@ -494,11 +447,16 @@
          <div class="poster-fallback hidden">${escapeHtml(movie.title)}</div>`
       : `<div class="poster-fallback">${escapeHtml(movie.title)}</div>`;
 
+    const removeBtnHtml = onRemove
+      ? `<button type="button" class="card-remove-btn" title="${escapeHtml(removeLabel)}" aria-label="${escapeHtml(removeLabel)}">&times;</button>`
+      : '';
+
     card.innerHTML = `
       <div class="movie-poster-wrap">
         ${posterHtml}
         <span class="card-tmdb-tag">TMDB #${escapeHtml(movie.id)}</span>
         <span class="card-rating-tag">★ ${escapeHtml(movie.rating || '—')}</span>
+        ${removeBtnHtml}
         <div class="card-play-overlay">
           <div class="play-circle" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22"><path d="M8 5v14l11-7z"/></svg>
@@ -514,6 +472,14 @@
       </div>
     `;
 
+    if (onRemove) {
+      const removeBtn = card.querySelector('.card-remove-btn');
+      removeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        onRemove(movie.id);
+      });
+    }
+
     card.addEventListener('click', () => {
       playMovieById(movie.id, movie, { scroll: true });
     });
@@ -521,10 +487,10 @@
     return card;
   }
 
-  function renderMovieCards(container, movies) {
+  function renderMovieCards(container, movies, options = {}) {
     container.innerHTML = '';
     const fragment = document.createDocumentFragment();
-    movies.forEach((m) => fragment.appendChild(createMovieCard(m)));
+    movies.forEach((m) => fragment.appendChild(createMovieCard(m, options)));
     container.appendChild(fragment);
   }
 
@@ -534,12 +500,31 @@
     });
   }
 
-  function renderCatalog() {
-    const all = (window.VIDBOLT_CATALOG || []).filter((m) => m.id !== DEFAULT_TMDB_ID || activeGenre === 'All');
-    const filtered = activeGenre === 'All'
-      ? all
-      : all.filter((m) => Array.isArray(m.genres) && m.genres.includes(activeGenre));
-    renderMovieCards(movieGrid, filtered);
+  function renderCatalogSkeleton(count = 10) {
+    movieGrid.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const sk = document.createElement('div');
+      sk.className = 'skeleton-card';
+      movieGrid.appendChild(sk);
+    }
+  }
+
+  async function loadAndRenderCatalog(genreId = '', genreName = 'Trending This Week') {
+    activeGenreId = genreId;
+    catalogHeading.textContent = genreId ? `Popular ${genreName} Movies` : 'Trending This Week';
+    renderCatalogSkeleton();
+
+    try {
+      const movies = await fetchCatalogFromTmdb(genreId);
+      catalogMovies = movies;
+      if (!movies.length) {
+        movieGrid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><p>No movies available right now. Use the search bar or Direct TMDB ID launcher above.</p></div>';
+        return;
+      }
+      renderMovieCards(movieGrid, movies);
+    } catch {
+      movieGrid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><p>Could not load TMDB catalog. Check server <code>TMDB_API_KEY</code> configuration.</p></div>';
+    }
   }
 
   // Search Engine (Title + Direct TMDB ID)
@@ -602,27 +587,11 @@
       empty.style.padding = '14px';
       empty.style.fontSize = '0.86rem';
       empty.style.color = '#9aa4b8';
-      empty.innerHTML = getApiKey()
-        ? 'No movies found on TMDB for that query. Try a different title or enter a numeric TMDB ID.'
-        : 'No matches in built-in catalog. Enter a numeric <strong>TMDB ID</strong> directly, or add a free TMDB API key in settings for full live search.';
+      empty.textContent = 'No movies found for that query. Try another title or enter a numeric TMDB ID.';
       searchResults.appendChild(empty);
     }
 
     searchResults.classList.remove('hidden');
-  }
-
-  let latestSearchToken = 0;
-
-  function mergeMovieResults(primary, secondary) {
-    const seen = new Set();
-    const merged = [];
-    [...primary, ...secondary].forEach((m) => {
-      const id = Number(m.id);
-      if (!id || seen.has(id)) return;
-      seen.add(id);
-      merged.push(m);
-    });
-    return merged;
   }
 
   async function handleSearchInput() {
@@ -636,30 +605,24 @@
 
     const token = ++latestSearchToken;
     const directId = extractTmdbId(query);
-    const localMatches = (window.VIDBOLT_CATALOG || []).filter((m) =>
-      m.title.toLowerCase().includes(query.toLowerCase()) || String(m.id) === String(directId)
-    );
 
-    // Immediately show matching local results + direct TMDB ID option
-    renderSearchResults(localMatches, directId);
-
-    if (query.length < 2 || directId) return;
-
-    if (hasLiveTmdb()) {
-      const apiResults = await searchTmdbMovies(query);
-      if (token !== latestSearchToken) return;
-      if (apiResults && apiResults.length) {
-        renderSearchResults(mergeMovieResults(localMatches, apiResults), directId);
-      }
+    if (directId) {
+      renderSearchResults([], directId);
       return;
     }
 
-    // Live title-to-TMDB lookup via Wikidata (no API key required)
+    if (query.length < 2) return;
+
+    if (serverTmdbEnabled) {
+      const apiResults = await searchTmdbMovies(query);
+      if (token !== latestSearchToken) return;
+      renderSearchResults(apiResults || [], null);
+      return;
+    }
+
     const liveResults = await searchWikidataMovies(query);
     if (token !== latestSearchToken) return;
-    if (liveResults.length) {
-      renderSearchResults(mergeMovieResults(localMatches, liveResults), directId);
-    }
+    renderSearchResults(liveResults, null);
   }
 
   searchInput.addEventListener('input', () => {
@@ -690,30 +653,15 @@
       return;
     }
 
-    if (hasLiveTmdb()) {
-      const apiResults = await searchTmdbMovies(query);
-      if (apiResults && apiResults.length) {
-        hideSearchResults();
-        playMovieById(apiResults[0].id, apiResults[0]);
-        return;
-      }
-    }
+    const results = serverTmdbEnabled
+      ? await searchTmdbMovies(query)
+      : await searchWikidataMovies(query);
 
-    const localMatch = (window.VIDBOLT_CATALOG || []).find((m) =>
-      m.title.toLowerCase().includes(query.toLowerCase())
-    );
-    if (localMatch) {
+    if (results && results.length) {
       hideSearchResults();
-      playMovieById(localMatch.id, localMatch);
-      return;
-    }
-
-    const liveResults = await searchWikidataMovies(query);
-    if (liveResults.length) {
-      hideSearchResults();
-      playMovieById(liveResults[0].id, liveResults[0]);
+      playMovieById(results[0].id, results[0]);
     } else {
-      handleSearchInput();
+      renderSearchResults([], null);
     }
   });
 
@@ -731,7 +679,6 @@
       showToast('Enter a valid TMDB ID (e.g. 27205)');
       return;
     }
-    quickTmdbInput.value = '';
     playMovieById(id);
   });
 
@@ -780,24 +727,31 @@
   btnFullscreen.addEventListener('click', toggleFullscreen);
 
   btnReload.addEventListener('click', () => {
-    const id = currentMovie ? currentMovie.id : DEFAULT_TMDB_ID;
-    showLoading(id);
-    playerIframe.src = `https://vidbolt.st/movie/${id}`;
-    showToast(`Reloading stream #${id}...`);
+    if (!currentMovie) return;
+    showLoading(currentMovie.id);
+    playerIframe.src = `https://vidbolt.st/movie/${currentMovie.id}`;
+    showToast(`Reloading stream #${currentMovie.id}...`);
   });
 
   btnShare.addEventListener('click', async () => {
-    const id = currentMovie ? currentMovie.id : DEFAULT_TMDB_ID;
-    const shareUrl = `${window.location.origin}${window.location.pathname}?tmdb=${id}`;
+    if (!currentMovie) return;
+    const shareUrl = `${window.location.origin}${window.location.pathname}?tmdb=${currentMovie.id}`;
     try {
       await navigator.clipboard.writeText(shareUrl);
-      showToast(`Copied stream link for TMDB #${id}`);
+      showToast(`Copied stream link for TMDB #${currentMovie.id}`);
     } catch {
-      showToast(`Stream link: ?tmdb=${id}`);
+      showToast(`Stream link: ?tmdb=${currentMovie.id}`);
     }
   });
 
   btnWatchlistToggle.addEventListener('click', () => toggleWatchlist(currentMovie));
+
+  clearWatchlistBtn.addEventListener('click', () => {
+    localStorage.removeItem(STORAGE_KEYS.WATCHLIST);
+    updateWatchlistButtonState();
+    renderWatchlist();
+    showToast('My List cleared');
+  });
 
   clearHistoryBtn.addEventListener('click', () => {
     localStorage.removeItem(STORAGE_KEYS.HISTORY);
@@ -805,20 +759,15 @@
     showToast('Watch history cleared');
   });
 
-  // Genre Filters
+  // Genre Filters (live TMDB Discover / Trending)
   document.getElementById('genre-filters').addEventListener('click', (e) => {
     const pill = e.target.closest('.filter-pill');
     if (!pill) return;
-    activeGenre = pill.dataset.genre;
+    const genreId = pill.dataset.genreId || '';
+    const genreName = pill.textContent.trim();
     document.querySelectorAll('.filter-pill').forEach((el) => el.classList.toggle('active', el === pill));
-    renderCatalog();
+    loadAndRenderCatalog(genreId, genreName);
   });
-
-  // Server TMDB Environment Status
-  function updateApiStatusUI() {
-    apiStatusDot.classList.toggle('live', serverTmdbEnabled);
-    apiStatusLabel.textContent = serverTmdbEnabled ? 'TMDB Live (Env)' : 'Catalog Mode';
-  }
 
   // Keyboard Shortcuts
   document.addEventListener('keydown', (e) => {
@@ -848,14 +797,24 @@
     document.getElementById('current-year').textContent = String(new Date().getFullYear());
     await detectServerConfig();
     updateApiStatusUI();
-    loadTmdbGenresIfConfigured();
-    renderCatalog();
+    await loadTmdbGenres();
+
     renderWatchlist();
     renderHistory();
 
+    await loadAndRenderCatalog('', 'Trending This Week');
+
     const params = new URLSearchParams(window.location.search);
-    const initialId = extractTmdbId(params.get('tmdb')) || DEFAULT_TMDB_ID;
-    playMovieById(initialId, findInCatalog(initialId), { scroll: false });
+    const paramId = extractTmdbId(params.get('tmdb'));
+    if (paramId) {
+      await playMovieById(paramId, null, { scroll: false, recordHistory: false });
+    } else if (catalogMovies.length > 0) {
+      await playMovieById(catalogMovies[0].id, catalogMovies[0], { scroll: false, recordHistory: false });
+    } else {
+      playerTitle.textContent = 'Select or Search a Movie';
+      playerOverview.textContent = 'Search any movie title or enter a TMDB ID above to start streaming.';
+      playerLoading.classList.add('loaded');
+    }
   }
 
   init();
