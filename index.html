@@ -104,6 +104,10 @@
               </form>
 
               <div class="control-group">
+                <button type="button" id="btn-shield" class="ctrl-btn active" title="Popup & Redirect Shield (blocks player ads/popups)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
+                  <span id="shield-label">Shield: ON</span>
+                </button>
                 <button type="button" id="btn-aspect" class="ctrl-btn" title="Cycle Aspect Ratio (16:9 / 21:9 / 4:3)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 9v6M17 9v6" /></svg>
                   <span id="aspect-label">16:9</span>
@@ -145,6 +149,8 @@
               height="100%"
               frameborder="0"
               allowfullscreen
+              referrerpolicy="no-referrer"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
               allow="autoplay; encrypted-media; picture-in-picture"
             ></iframe>
           </div>
