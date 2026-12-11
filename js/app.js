@@ -3,10 +3,8 @@
   const STORAGE_KEYS = {
     API_KEY: 'vidbolt_tmdb_api_key',
     WATCHLIST: 'vidbolt_watchlist',
-    HISTORY: 'vidbolt_history',
-    SHIELD: 'vidbolt_popup_shield'
+    HISTORY: 'vidbolt_history'
   };
-  const SANDBOX_TOKENS = 'allow-scripts allow-same-origin allow-forms allow-presentation';
 
   const ASPECT_RATIOS = [
     { className: 'ratio-16-9', label: '16:9' },
@@ -55,8 +53,6 @@
   const historyGrid = document.getElementById('history-grid');
   const clearHistoryBtn = document.getElementById('clear-history-btn');
 
-  const btnShield = document.getElementById('btn-shield');
-  const shieldLabel = document.getElementById('shield-label');
   const btnAspect = document.getElementById('btn-aspect');
   const aspectLabel = document.getElementById('aspect-label');
   const btnLights = document.getElementById('btn-lights');
@@ -778,37 +774,6 @@
     }
   }
 
-  function isShieldEnabled() {
-    return localStorage.getItem(STORAGE_KEYS.SHIELD) !== 'off';
-  }
-
-  function applyShieldState(enabled, { reload = false } = {}) {
-    if (enabled) {
-      playerIframe.setAttribute('sandbox', SANDBOX_TOKENS);
-      localStorage.setItem(STORAGE_KEYS.SHIELD, 'on');
-    } else {
-      playerIframe.removeAttribute('sandbox');
-      localStorage.setItem(STORAGE_KEYS.SHIELD, 'off');
-    }
-    btnShield.classList.toggle('active', enabled);
-    shieldLabel.textContent = enabled ? 'Shield: ON' : 'Shield: OFF';
-
-    if (reload) {
-      const id = currentMovie ? currentMovie.id : DEFAULT_TMDB_ID;
-      showLoading(id);
-      playerIframe.src = `https://vidbolt.st/movie/${id}`;
-    }
-  }
-
-  btnShield.addEventListener('click', () => {
-    const next = !isShieldEnabled();
-    applyShieldState(next, { reload: true });
-    showToast(next
-      ? 'Popup & Redirect Shield enabled.'
-      : 'Shield disabled for this player (popups not blocked).'
-    );
-  });
-
   btnLights.addEventListener('click', toggleLights);
   document.getElementById('lights-backdrop').addEventListener('click', toggleLights);
   btnTheater.addEventListener('click', toggleTheater);
@@ -881,7 +846,6 @@
   // Init
   async function init() {
     document.getElementById('current-year').textContent = String(new Date().getFullYear());
-    applyShieldState(isShieldEnabled(), { reload: false });
     await detectServerConfig();
     updateApiStatusUI();
     loadTmdbGenresIfConfigured();
