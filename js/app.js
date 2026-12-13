@@ -22,6 +22,8 @@
 
   // Elements
   const siteHeader = document.getElementById('site-header');
+  const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+  const primaryNav = document.getElementById('primary-nav');
   const backToTopBtn = document.getElementById('back-to-top');
   const playerIframe = document.getElementById('vidbolt-player');
   const playerViewport = document.getElementById('player-viewport');
@@ -322,7 +324,7 @@
     };
 
     updatePlayerMeta(provisional);
-    if (recordHistory) addToHistory(provisional);
+    if (recordHistory) addToSearchHistory(provisional);
 
     if (scroll) {
       document.getElementById('player-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -332,7 +334,7 @@
       const details = await fetchMovieDetails(cleanId);
       if (details && currentMovie && Number(currentMovie.id) === cleanId) {
         updatePlayerMeta(details);
-        if (recordHistory) addToHistory(details);
+        if (recordHistory) addToSearchHistory(details);
       }
     }
   }
@@ -379,7 +381,7 @@
     showToast('Removed from My List');
   }
 
-  function addToHistory(movie) {
+  function addToSearchHistory(movie) {
     let history = readJsonStorage(STORAGE_KEYS.HISTORY, []);
     history = history.filter((m) => Number(m.id) !== Number(movie.id));
     history.unshift(movie);
@@ -392,7 +394,7 @@
     const history = readJsonStorage(STORAGE_KEYS.HISTORY, []).filter((m) => Number(m.id) !== Number(id));
     writeJsonStorage(STORAGE_KEYS.HISTORY, history);
     renderHistory();
-    showToast('Removed from Recently Played');
+    showToast('Removed from Recently Searched');
   }
 
   function renderWatchlist() {
@@ -468,7 +470,7 @@
     }
 
     card.addEventListener('click', () => {
-      playMovieById(movie.id, movie, { scroll: true });
+      playMovieById(movie.id, movie, { scroll: true, recordHistory: false });
     });
 
     return card;
@@ -534,7 +536,7 @@
       `;
       directRow.addEventListener('click', () => {
         hideSearchResults();
-        playMovieById(directId);
+        playMovieById(directId, null, { scroll: true, recordHistory: true });
       });
       searchResults.appendChild(directRow);
     }
@@ -562,7 +564,7 @@
         row.addEventListener('click', () => {
           searchInput.value = movie.title;
           hideSearchResults();
-          playMovieById(movie.id, movie);
+          playMovieById(movie.id, movie, { scroll: true, recordHistory: true });
         });
         searchResults.appendChild(row);
       });
@@ -633,7 +635,7 @@
     const directId = extractMovieId(query);
     if (directId) {
       hideSearchResults();
-      playMovieById(directId);
+      playMovieById(directId, null, { scroll: true, recordHistory: true });
       return;
     }
 
@@ -643,7 +645,7 @@
 
     if (results && results.length) {
       hideSearchResults();
-      playMovieById(results[0].id, results[0]);
+      playMovieById(results[0].id, results[0], { scroll: true, recordHistory: true });
     } else {
       renderSearchResults([], null);
     }
@@ -719,7 +721,7 @@
   clearHistoryBtn.addEventListener('click', () => {
     localStorage.removeItem(STORAGE_KEYS.HISTORY);
     renderHistory();
-    showToast('Recently Played cleared');
+    showToast('Recently Searched cleared');
   });
 
   // Genre Filters (horizontal scroll tabs)
@@ -743,12 +745,30 @@
     });
   });
 
-  // Scroll Effects (Header elevation, Back to Top, Active Nav, Reveal)
+  // Mobile Hamburger Menu & Scroll Effects
+  function closeMobileMenu() {
+    mobileMenuBtn.classList.remove('open');
+    primaryNav.classList.remove('open');
+    mobileMenuBtn.setAttribute('aria-expanded', 'false');
+  }
+
   function setupScrollEffects() {
+    mobileMenuBtn.addEventListener('click', () => {
+      const next = !primaryNav.classList.contains('open');
+      mobileMenuBtn.classList.toggle('open', next);
+      primaryNav.classList.toggle('open', next);
+      mobileMenuBtn.setAttribute('aria-expanded', String(next));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!siteHeader.contains(e.target)) closeMobileMenu();
+    });
+
     const navLinks = document.querySelectorAll('.main-nav .nav-link');
     navLinks.forEach((link) => {
       link.addEventListener('click', () => {
         navLinks.forEach((l) => l.classList.toggle('active', l === link));
+        closeMobileMenu();
       });
     });
 
