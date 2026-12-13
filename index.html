@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VidBolt Stream — Watch Movies via TMDB</title>
-  <meta name="description" content="VidBolt Stream is a modern movie streaming platform powered by TMDB ID search and the VidBolt player." />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>VidBolt Stream — Watch Movies Online</title>
+  <meta name="description" content="VidBolt Stream — High-speed movie streaming platform with instant search, watchlist, and cinema player." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
@@ -17,34 +17,46 @@
   <!-- Header -->
   <header class="site-header" id="site-header">
     <div class="container header-inner">
-      <a href="#top" class="brand" aria-label="VidBolt Stream Home">
-        <span class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="vb-grad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#FF3D5A" />
-                <stop offset="55%" stop-color="#FF6B2B" />
-                <stop offset="100%" stop-color="#FFB800" />
-              </linearGradient>
-            </defs>
-            <rect width="40" height="40" rx="10" fill="url(#vb-grad)" />
-            <path d="M22.5 7L12 22h7.5L17.5 33 28 18h-7.5L22.5 7z" fill="#FFFFFF" />
-          </svg>
-        </span>
-        <span class="brand-text">
-          <span class="brand-name">VidBolt</span>
-          <span class="brand-sub">STREAM</span>
-        </span>
-      </a>
+      <div class="header-top-row">
+        <a href="#top" class="brand" aria-label="VidBolt Stream Home">
+          <span class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="vb-grad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FF3D5A" />
+                  <stop offset="55%" stop-color="#FF6B2B" />
+                  <stop offset="100%" stop-color="#FFB800" />
+                </linearGradient>
+              </defs>
+              <rect width="40" height="40" rx="10" fill="url(#vb-grad)" />
+              <path d="M22.5 7L12 22h7.5L17.5 33 28 18h-7.5L22.5 7z" fill="#FFFFFF" />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">VidBolt</span>
+            <span class="brand-sub">STREAM</span>
+          </span>
+        </a>
+
+        <div class="header-actions">
+          <span
+            id="api-status-dot"
+            class="status-dot offline"
+            role="status"
+            title="Stream index offline"
+            aria-label="Stream index offline"
+          ></span>
+        </div>
+      </div>
 
       <nav class="main-nav" aria-label="Primary Navigation">
         <a href="#player-section" class="nav-link active" data-nav="player">Now Playing</a>
-        <a href="#catalog-section" class="nav-link" data-nav="catalog">Browse</a>
+        <a href="#history-section" class="nav-link" data-nav="history">Recent</a>
         <a href="#watchlist-section" class="nav-link" data-nav="watchlist">My List <span id="watchlist-count" class="badge-pill">0</span></a>
-        <a href="#tmdb-launcher" class="nav-link" data-nav="direct">TMDB ID</a>
+        <a href="#catalog-section" class="nav-link" data-nav="catalog">Browse</a>
       </nav>
 
-      <!-- Search Engine (Title + TMDB ID) -->
+      <!-- Search Engine -->
       <div class="search-wrapper" id="search-wrapper">
         <form id="search-form" class="search-form" autocomplete="off" role="search">
           <span class="search-icon" aria-hidden="true">
@@ -57,26 +69,19 @@
             type="text"
             id="search-input"
             class="search-input"
-            placeholder="Search movie name or TMDB ID (e.g. Oppenheimer, 27205)..."
-            aria-label="Search movies by title or TMDB ID"
+            placeholder="Search movies..."
+            aria-label="Search movies"
           />
           <button type="button" id="search-clear" class="search-clear hidden" aria-label="Clear search">&times;</button>
-          <button type="submit" class="search-submit">Play / Search</button>
+          <button type="submit" class="search-submit">Search</button>
         </form>
         <div id="search-results" class="search-results hidden" role="listbox" aria-label="Search results"></div>
-      </div>
-
-      <div class="header-actions">
-        <div class="btn-icon-label" title="Server TMDB Environment Status" style="cursor:default;">
-          <span class="status-dot" id="api-status-dot"></span>
-          <span id="api-status-label">Connecting...</span>
-        </div>
       </div>
     </div>
   </header>
 
   <main id="top">
-    <!-- Enhanced Video Player Section -->
+    <!-- Video Player Section -->
     <section id="player-section" class="player-section">
       <div class="container">
         <div class="player-shell" id="player-shell">
@@ -87,22 +92,9 @@
                 <span class="pulse-dot"></span> STREAMING
               </span>
               <h1 id="player-title" class="player-title">Loading movie...</h1>
-              <span id="player-tmdb-badge" class="tmdb-badge">TMDB</span>
             </div>
 
             <div class="player-controls-bar">
-              <form id="quick-tmdb-form" class="quick-tmdb-form" title="Jump directly to any TMDB Movie ID">
-                <label for="quick-tmdb-input" class="sr-only">TMDB ID</label>
-                <input
-                  type="text"
-                  id="quick-tmdb-input"
-                  class="quick-tmdb-input"
-                  placeholder="TMDB ID..."
-                  inputmode="numeric"
-                />
-                <button type="submit" class="btn-mini">Go</button>
-              </form>
-
               <div class="control-group">
                 <button type="button" id="btn-aspect" class="ctrl-btn" title="Cycle Aspect Ratio (16:9 / 21:9 / 4:3)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 9v6M17 9v6" /></svg>
@@ -110,23 +102,23 @@
                 </button>
                 <button type="button" id="btn-lights" class="ctrl-btn" title="Lights Off Mode (L)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2h6c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z" /></svg>
-                  <span>Lights</span>
+                  <span class="ctrl-label">Lights</span>
                 </button>
-                <button type="button" id="btn-theater" class="ctrl-btn" title="Theater Mode (T)">
+                <button type="button" id="btn-theater" class="ctrl-btn hide-mobile" title="Theater Mode (T)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="M6 8h12v8H6z" /></svg>
-                  <span>Theater</span>
+                  <span class="ctrl-label">Theater</span>
                 </button>
                 <button type="button" id="btn-reload" class="ctrl-btn" title="Reload Stream">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" /></svg>
-                  <span>Reload</span>
+                  <span class="ctrl-label">Reload</span>
                 </button>
                 <button type="button" id="btn-share" class="ctrl-btn" title="Copy Shareable Link">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98" /></svg>
-                  <span>Share</span>
+                  <span class="ctrl-label">Share</span>
                 </button>
                 <button type="button" id="btn-fullscreen" class="ctrl-btn ctrl-btn-accent" title="Fullscreen (F)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" /></svg>
-                  <span>Fullscreen</span>
+                  <span class="ctrl-label">Fullscreen</span>
                 </button>
               </div>
             </div>
@@ -136,7 +128,7 @@
           <div class="player-viewport ratio-16-9" id="player-viewport">
             <div id="player-loading" class="player-loading">
               <div class="spinner"></div>
-              <p>Connecting to VidBolt Stream (<span id="loading-tmdb-id">...</span>)...</p>
+              <p>Loading stream...</p>
             </div>
             <iframe
               id="vidbolt-player"
@@ -155,12 +147,12 @@
             <div class="player-meta-info">
               <div class="meta-chips" id="player-meta-chips">
                 <span class="meta-chip" id="meta-year">—</span>
-                <span class="meta-chip" id="meta-rating">★ —</span>
+                <span class="meta-chip meta-chip-rating" id="meta-rating">★ —</span>
                 <span class="meta-chip" id="meta-runtime">—</span>
                 <span class="meta-chip" id="meta-genres">—</span>
               </div>
               <p id="player-overview" class="player-overview">
-                Loading movie details from TMDB...
+                Loading movie details...
               </p>
             </div>
             <div class="player-meta-actions">
@@ -168,93 +160,72 @@
                 <span id="watchlist-btn-icon">+</span>
                 <span id="watchlist-btn-text">Add to My List</span>
               </button>
-              <a id="btn-tmdb-link" href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer" class="btn-ghost">
-                View on TMDB ↗
-              </a>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Direct TMDB ID Launcher Banner -->
-    <section id="tmdb-launcher" class="tmdb-launcher-section">
-      <div class="container">
-        <div class="launcher-card">
-          <div class="launcher-copy">
-            <span class="eyebrow">Instant TMDB Playback</span>
-            <h2>Have a TMDB Movie ID or URL?</h2>
-            <p>
-              Paste any numeric TMDB ID (like <code>550</code>, <code>27205</code>, or <code>1007757</code>) or a full
-              <code>themoviedb.org/movie/...</code> link to load it directly in the VidBolt player.
-            </p>
-          </div>
-          <form id="direct-id-form" class="launcher-form">
-            <input
-              type="text"
-              id="direct-id-input"
-              class="launcher-input"
-              placeholder="e.g. 27205 or https://www.themoviedb.org/movie/27205-inception"
-              aria-label="Enter TMDB ID or URL"
-            />
-            <button type="submit" class="btn-primary">
-              <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M8 5v14l11-7z" /></svg>
-              Play Movie
-            </button>
-          </form>
-        </div>
-      </div>
-    </section>
-
-    <!-- Recently Watched Row -->
-    <section id="history-section" class="catalog-section hidden">
+    <!-- Recently Watched Carousel -->
+    <section id="history-section" class="catalog-section reveal hidden">
       <div class="container">
         <div class="section-header">
           <div>
             <h2>Recently Played</h2>
             <p class="section-subtitle">Pick up right where you left off</p>
           </div>
-          <button type="button" id="clear-history-btn" class="btn-text">Clear History</button>
+          <div class="section-actions">
+            <button type="button" class="scroll-arrow-btn" data-scroll-target="history-grid" data-dir="-1" aria-label="Scroll left">&#8249;</button>
+            <button type="button" class="scroll-arrow-btn" data-scroll-target="history-grid" data-dir="1" aria-label="Scroll right">&#8250;</button>
+            <button type="button" id="clear-history-btn" class="btn-text">Clear All</button>
+          </div>
         </div>
-        <div id="history-grid" class="movie-grid compact-grid"></div>
+        <div id="history-grid" class="movie-row"></div>
       </div>
     </section>
 
-    <!-- Watchlist Section -->
-    <section id="watchlist-section" class="catalog-section">
+    <!-- My List Carousel -->
+    <section id="watchlist-section" class="catalog-section reveal">
       <div class="container">
         <div class="section-header">
           <div>
             <h2>My List</h2>
             <p class="section-subtitle">Saved movies ready to stream</p>
           </div>
-          <button type="button" id="clear-watchlist-btn" class="btn-text hidden">Clear My List</button>
+          <div class="section-actions">
+            <button type="button" class="scroll-arrow-btn" data-scroll-target="watchlist-grid" data-dir="-1" aria-label="Scroll left">&#8249;</button>
+            <button type="button" class="scroll-arrow-btn" data-scroll-target="watchlist-grid" data-dir="1" aria-label="Scroll right">&#8250;</button>
+            <button type="button" id="clear-watchlist-btn" class="btn-text hidden">Clear All</button>
+          </div>
         </div>
         <div id="watchlist-empty" class="empty-state">
-          <p>Your list is empty. Click <strong>+ Add to My List</strong> on the player to save movies here.</p>
+          <p>Your list is empty. Tap <strong>+ Add to My List</strong> on any movie to save it here.</p>
         </div>
-        <div id="watchlist-grid" class="movie-grid compact-grid"></div>
+        <div id="watchlist-grid" class="movie-row"></div>
       </div>
     </section>
 
-    <!-- Main Movie Catalog & Live TMDB Trending Grid -->
-    <section id="catalog-section" class="catalog-section">
+    <!-- Main Movie Catalog -->
+    <section id="catalog-section" class="catalog-section reveal">
       <div class="container">
         <div class="section-header">
           <div>
             <h2 id="catalog-heading">Trending This Week</h2>
-            <p id="catalog-subtitle" class="section-subtitle">Live from TMDB — click any movie to stream immediately</p>
+            <p id="catalog-subtitle" class="section-subtitle">Tap any title to start streaming</p>
           </div>
-          <div class="genre-filters" id="genre-filters" role="tablist" aria-label="Filter by genre">
-            <button type="button" class="filter-pill active" data-genre-id="">Trending</button>
-            <button type="button" class="filter-pill" data-genre-id="28">Action</button>
-            <button type="button" class="filter-pill" data-genre-id="878">Sci-Fi</button>
-            <button type="button" class="filter-pill" data-genre-id="53">Thriller</button>
-            <button type="button" class="filter-pill" data-genre-id="18">Drama</button>
-            <button type="button" class="filter-pill" data-genre-id="80">Crime</button>
-            <button type="button" class="filter-pill" data-genre-id="16">Animation</button>
-            <button type="button" class="filter-pill" data-genre-id="35">Comedy</button>
-          </div>
+        </div>
+
+        <div class="genre-filters" id="genre-filters" role="tablist" aria-label="Filter by genre">
+          <button type="button" class="filter-pill active" data-genre-id="">Trending</button>
+          <button type="button" class="filter-pill" data-genre-id="28">Action</button>
+          <button type="button" class="filter-pill" data-genre-id="878">Sci-Fi</button>
+          <button type="button" class="filter-pill" data-genre-id="53">Thriller</button>
+          <button type="button" class="filter-pill" data-genre-id="18">Drama</button>
+          <button type="button" class="filter-pill" data-genre-id="80">Crime</button>
+          <button type="button" class="filter-pill" data-genre-id="16">Animation</button>
+          <button type="button" class="filter-pill" data-genre-id="35">Comedy</button>
+          <button type="button" class="filter-pill" data-genre-id="27">Horror</button>
+          <button type="button" class="filter-pill" data-genre-id="10749">Romance</button>
         </div>
 
         <div id="movie-grid" class="movie-grid"></div>
@@ -262,7 +233,7 @@
     </section>
   </main>
 
-  <!-- Proper Streaming Platform Footer -->
+  <!-- Streaming Platform Footer -->
   <footer class="site-footer">
     <div class="container">
       <div class="footer-grid">
@@ -280,46 +251,46 @@
             </span>
           </a>
           <p class="footer-desc">
-            High-speed movie streaming interface powered by TMDB ID lookup and the VidBolt embedded player.
+            Fast, distraction-free movie streaming with instant search, personal watchlists, and cinema controls.
           </p>
         </div>
 
         <div class="footer-col">
-          <h3>Browse</h3>
+          <h3>Explore</h3>
           <ul>
             <li><a href="#player-section">Now Playing</a></li>
-            <li><a href="#catalog-section">Popular Movies</a></li>
-            <li><a href="#watchlist-section">My Watchlist</a></li>
-            <li><a href="#tmdb-launcher">Direct TMDB ID</a></li>
+            <li><a href="#history-section">Recently Played</a></li>
+            <li><a href="#watchlist-section">My List</a></li>
+            <li><a href="#catalog-section">Browse Movies</a></li>
           </ul>
         </div>
 
         <div class="footer-col">
-          <h3>Player Shortcuts</h3>
+          <h3>Shortcuts</h3>
           <ul class="shortcut-list">
-            <li><kbd>F</kbd> Toggle Fullscreen</li>
+            <li><kbd>F</kbd> Fullscreen</li>
             <li><kbd>T</kbd> Theater Mode</li>
-            <li><kbd>L</kbd> Lights Off Mode</li>
-            <li><kbd>/</kbd> Focus Search Bar</li>
+            <li><kbd>L</kbd> Lights Off</li>
+            <li><kbd>/</kbd> Search</li>
           </ul>
-        </div>
-
-        <div class="footer-col">
-          <h3>TMDB Integration</h3>
-          <p class="footer-note">
-            Powered by server-side TMDB environment configuration and direct TMDB ID playback via VidBolt.
-          </p>
         </div>
       </div>
 
       <div class="footer-bottom">
-        <p>&copy; <span id="current-year"></span> VidBolt Stream. Built for fast TMDB-powered streaming.</p>
+        <p>&copy; <span id="current-year"></span> VidBolt Stream. All rights reserved.</p>
         <p class="footer-disclaimer">
-          Disclaimer: VidBolt Stream does not host media files on its own servers; streams are embedded via <code>vidbolt.st/movie/&lt;tmdb_id&gt;</code> and metadata is indexed by TMDB ID.
+          VidBolt Stream does not host media files on its own servers; all streams are served via third-party embeds.
         </p>
       </div>
     </div>
   </footer>
+
+  <!-- Back to Top Button -->
+  <button type="button" id="back-to-top" class="back-to-top hidden" aria-label="Back to top" title="Back to top">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18">
+      <path d="M18 15l-6-6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  </button>
 
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
